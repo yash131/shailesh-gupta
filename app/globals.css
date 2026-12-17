@@ -1177,3 +1177,205 @@ footer {
     transform: translateY(10%);
   }
 }
+
+/* Glossy meniscus, embedded air pockets and moving studio reflections. */
+:root {
+  --pockets:
+    radial-gradient(
+      circle at 82% 27%,
+      #fff 0 1px,
+      #fff5 2px,
+      #dd981439 3px,
+      transparent 4px
+    ),
+    radial-gradient(
+      circle at 77% 18%,
+      #fff 0 1px,
+      #eaae3244 1.5px,
+      transparent 2.5px
+    ),
+    radial-gradient(
+      circle at 17% 73%,
+      #fff 0 1px,
+      #fff4 2px,
+      #fff9 3px,
+      transparent 4px
+    );
+}
+.btn:not(.flat) .skin,
+.active {
+  box-shadow:
+    inset 0 2px 2px #fff,
+    inset 0 -4px 7px #d7a12838,
+    inset 2px 0 4px #fff9,
+    inset -2px 0 4px #fff8,
+    0 6px 16px #bb82131a,
+    0 1px 3px #a9792033;
+}
+.btn.gold .skin,
+.active {
+  background:
+    radial-gradient(ellipse at var(--x, 50%) 12%, #fff9ceca, transparent 63%),
+    linear-gradient(175deg, #ffed9c, #ffd450 68%, #ffe891 91%, #edb02c);
+  box-shadow:
+    inset 0 2px 3px #fffce2,
+    inset 0 -3px 5px #d99b1644,
+    inset 3px 0 4px #fff7,
+    inset -3px 0 4px #fff7,
+    0 7px 20px #efb54138,
+    0 1px 3px #c8912055;
+}
+.btn:not(.flat) .skin:before,
+.active:before {
+  content: "";
+  position: absolute;
+  inset: 2px 9% 58%;
+  border-radius: 50%;
+  background: linear-gradient(#ffffffe0, transparent 85%);
+}
+.skin:after,
+.gem:after,
+.glass:after,
+.drop:after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.skin:after {
+  inset: 0;
+  width: 37%;
+  background: linear-gradient(
+    108deg,
+    transparent 20%,
+    #fff8 48%,
+    #fff2 56%,
+    transparent 80%
+  );
+  transform: translateX(-125%);
+}
+.glass {
+  isolation: isolate;
+  background:
+    linear-gradient(145deg, #ffffffef, #fffef7b8 55%, #ffedaf75), var(--pockets);
+}
+.glass:after {
+  inset: 2px;
+  z-index: -1;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse 58% 14% at 30% 0%, #fff, transparent),
+    radial-gradient(ellipse 64% 24% at 80% 109%, #ffd45b66, transparent);
+  box-shadow:
+    inset 1px 2px 2px #fff,
+    inset -2px -4px 6px #dfa72e14,
+    inset 0 -8px 12px #fff8;
+}
+.drop,
+.gem {
+  background: var(--pockets), var(--studio);
+}
+.gem {
+  position: relative;
+}
+.gem:after,
+.drop:after {
+  inset: 6% 16% 59% 13%;
+  border-radius: 60% 47% 48% 58%;
+  background: linear-gradient(156deg, #fffffff0, #fff3 55%, transparent 71%);
+  transform: rotate(-14deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn:is(:hover, :focus-visible) .skin:after,
+  .btn:active .skin:after {
+    animation: polish 0.78s ease-out;
+  }
+  .glass:is(:hover, :focus-within):after {
+    animation: meniscus 0.8s ease-out;
+  }
+  .glass:hover > .gem,
+  .chips > span:hover,
+  .interests span:hover svg,
+  .glass:hover > svg {
+    animation: jiggle 0.68s ease-out;
+  }
+  .drop {
+    animation-name: bobble;
+    animation-direction: normal;
+  }
+  .d2,
+  .d5 {
+    animation-duration: 6.4s;
+  }
+  .d4,
+  .d6 {
+    animation-delay: -1.6s;
+    animation-duration: 4.3s;
+  }
+  .art:active .drop {
+    scale: 0.82 1.14;
+  }
+  .drop {
+    transition:
+      translate 0.48s var(--ease),
+      scale 0.58s var(--ease);
+  }
+  .gem:after {
+    animation: glint 4.8s ease-in-out infinite alternate;
+  }
+}
+@keyframes polish {
+  to {
+    transform: translateX(305%);
+  }
+}
+@keyframes glint {
+  to {
+    transform: translate(10%, 9%) rotate(9deg) scale(0.8, 1.16);
+    opacity: 0.64;
+  }
+}
+@keyframes meniscus {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: scale(0.99, 1.025);
+  }
+  65% {
+    transform: scale(1.006, 0.99);
+  }
+}
+@keyframes jiggle {
+  0%,
+  100% {
+    scale: 1;
+  }
+  20% {
+    scale: 1.13 0.84;
+  }
+  42% {
+    scale: 0.91 1.12;
+  }
+  64% {
+    scale: 1.055 0.96;
+  }
+  82% {
+    scale: 0.985 1.03;
+  }
+}
+@keyframes bobble {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translate(5px, -11px) rotate(7deg) scale(0.94, 1.07);
+  }
+  50% {
+    transform: translate(-2px, -17px) rotate(-5deg) scale(1.09, 0.93);
+  }
+  75% {
+    transform: translate(-7px, -6px) rotate(-8deg) scale(0.96, 1.05);
+  }
+}

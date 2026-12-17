@@ -56,10 +56,10 @@ export function JellyButton({
         className="skin"
         variants={{
           rest: { scaleX: 1, scaleY: 1 },
-          hover: { scaleX: 1.065, scaleY: 0.96 },
-          press: { scaleX: 0.93, scaleY: 0.86 },
+          hover: { scaleX: 1.075, scaleY: 0.94 },
+          press: { scaleX: 1.025, scaleY: 0.8 },
         }}
-        transition={spring}
+        transition={{ ...spring, stiffness: 390, damping: 14 }}
       >
         {tap > 0 && <i key={tap} />}
       </motion.span>
@@ -121,7 +121,8 @@ export function JellyCard({
       initial={{ y: 18 }}
       whileInView={{ y: 0 }}
       viewport={{ once: true }}
-      whileHover={{ scale: 1.018 }}
+      whileHover={{ scaleX: 1.026, scaleY: 0.993 }}
+      whileTap={{ scaleX: 0.99, scaleY: 0.974 }}
       transition={spring}
     >
       {children}

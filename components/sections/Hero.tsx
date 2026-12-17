@@ -8,6 +8,7 @@ const JellyScene = dynamic(() => import("../three/JellyScene"), { ssr: false });
 export default function Hero() {
   const frame = useRef(0);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  const impact = useRef({ x: 0, y: 0, serial: 0 });
   const [pressed, set] = useState(false);
   return (
     <section id="home">
@@ -72,6 +73,12 @@ export default function Hero() {
             }}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
+              const r = e.currentTarget.getBoundingClientRect();
+              impact.current = {
+                x: ((e.clientX - r.left) / r.width - 0.5) * 2.55,
+                y: (0.5 - (e.clientY - r.top) / r.height) * 2.55,
+                serial: impact.current.serial + 1,
+              };
               set(true);
             }}
             onPointerUp={() => set(false)}
@@ -85,7 +92,7 @@ export default function Hero() {
             }}
           >
             <div className="backup" />
-            <JellyScene pressed={pressed} />
+            <JellyScene pressed={pressed} impact={impact} />
             <span aria-hidden="true">SG</span>
             {[1, 2, 3, 4, 5, 6].map((i) => (
               <i className={"drop d" + i} key={i} />
