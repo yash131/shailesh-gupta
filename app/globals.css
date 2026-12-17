@@ -1434,3 +1434,62 @@ footer {
     font-size: 14px;
   }
 }
+
+/* Soft rim, glass bead highlights and a press point that follows touch. */
+.btn {
+  touch-action: manipulation;
+}
+.btn:not(.flat) .skin:before {
+  inset: 3px 7% 53%;
+  border-radius: 49% 51% 42% 58% / 80% 80% 20% 20%;
+  background:
+    radial-gradient(ellipse 13% 38% at 12% 34%, #fff 0 20%, transparent 85%),
+    linear-gradient(178deg, #ffffffed, #ffffff48 55%, transparent 95%);
+}
+.btn.gold .skin {
+  background:
+    radial-gradient(ellipse at 50% 93%, #fff6aa, transparent 45%),
+    radial-gradient(ellipse at var(--x, 45%) 20%, #fff6b7, transparent 58%),
+    linear-gradient(175deg, #ffe684 5%, #ffcd36 68%, #f4ab19 94%);
+  box-shadow:
+    inset 0 2px 3px #fffde0,
+    inset 0 -3px 5px #c17d1466,
+    inset 3px 0 4px #fff8,
+    inset -3px 0 4px #fff9,
+    0 6px 0 -3px #edb53466,
+    0 9px 18px #eab53942;
+}
+.btn:active .skin {
+  box-shadow:
+    inset 0 4px 9px #b8791940,
+    0 3px 8px #f4ae2130;
+}
+.btn .skin i {
+  left: var(--touch, 50%);
+  background: #fffe;
+}
+.btn.cv-download:active .skin {
+  transform: none;
+}
+#contact .contact-cv {
+  min-height: 58px;
+  min-width: min(100%, 260px);
+  font-size: 16px;
+  font-weight: 700;
+  order: -1;
+}
+@media (max-width: 740px) {
+  #contact .chips {
+    margin-top: 20px;
+  }
+  #contact .contact-cv {
+    width: 100%;
+    min-height: 56px;
+  }
+  header .gold {
+    min-height: 44px;
+  }
+  .btn.gold .skin {
+    margin-inline: 1px;
+  }
+}

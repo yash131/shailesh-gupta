@@ -8,7 +8,7 @@ import {
 } from "motion/react";
 import { useState, useEffect, useRef, ReactNode } from "react";
 import { Download, Menu, X, Plus, ArrowUp } from "lucide-react";
-import { spring, useJellyPhysics } from "../../hooks/motion";
+import { spring, useJellyPhysics, useGelPress } from "../../hooks/motion";
 import { cv } from "../../data/portfolio";
 type Props = {
   children: ReactNode;
@@ -57,7 +57,7 @@ export function JellyButton({
         variants={{
           rest: { scaleX: 1, scaleY: 1 },
           hover: { scaleX: 1.075, scaleY: 0.94 },
-          press: { scaleX: 1.025, scaleY: 0.8 },
+          press: { scaleX: 1, scaleY: 1 },
         }}
         transition={{ ...spring, stiffness: 390, damping: 14 }}
       >
@@ -370,6 +370,7 @@ function JellyLoader() {
   );
 }
 export function Shell({ children }: { children: ReactNode }) {
+  useGelPress();
   return (
     <MotionConfig reducedMotion="user">
       <JellyLoader />

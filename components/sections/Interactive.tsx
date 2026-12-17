@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
 import { motion } from "motion/react";
-import { Copy, Send, Check, LoaderCircle, Mail } from "lucide-react";
-import { skills, email, location } from "../../data/portfolio";
-import { JellyButton, JellyCard, DownloadCV } from "../jelly/ui";
+import { Download, Copy, Send, Check, LoaderCircle, Mail } from "lucide-react";
+import { skills, email, location, cv } from "../../data/portfolio";
+import { JellyButton, JellyCard } from "../jelly/ui";
 export function Skills() {
   const [selected, set] = useState(skills[0][1]);
   return (
@@ -95,7 +95,9 @@ export function Contact() {
               </JellyButton>
             </>
           )}{" "}
-          <DownloadCV short />
+          <JellyButton kind="gold contact-cv" href={cv}>
+            <Download /> Download CV (PDF)
+          </JellyButton>
         </div>
       </div>
       {email ? (
