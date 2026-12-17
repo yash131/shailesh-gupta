@@ -2,14 +2,13 @@
 import {
   motion,
   AnimatePresence,
-  useScroll,
   useSpring,
   useReducedMotion,
   MotionConfig,
 } from "motion/react";
 import { useState, useEffect, useRef, ReactNode } from "react";
 import { Download, Menu, X, Plus, ArrowUp } from "lucide-react";
-import { spring, useJellyPhysics, useChoreography } from "../../hooks/motion";
+import { spring, useJellyPhysics } from "../../hooks/motion";
 import { cv } from "../../data/portfolio";
 type Props = {
   children: ReactNode;
@@ -122,7 +121,7 @@ export function JellyCard({
       initial={{ y: 18 }}
       whileInView={{ y: 0 }}
       viewport={{ once: true }}
-      whileHover={{ scale: 1.018, borderRadius: 38 }}
+      whileHover={{ scale: 1.018 }}
       transition={spring}
     >
       {children}
@@ -174,38 +173,72 @@ function JellyNavbar() {
   const [active, set] = useState("Home"),
     [open, toggle] = useState(false),
     [small, shrink] = useState(false);
-  const { scrollYProgress } = useScroll();
+  const progress = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    // Measure only after layout changes, never in the scroll hot path.
+    const nodes = sections.map((s) =>
+      document.getElementById(s.toLowerCase())!,
+    );
+    const native = CSS.supports("animation-timeline: scroll()");
+    let offsets: number[] = [],
+      max = 0,
+      frame = 0,
+      last = "",
+      compact = false;
     function update() {
-      shrink(scrollY > 65);
-      set(
-        innerHeight + scrollY >= document.documentElement.scrollHeight - 3
+      const y = Math.max(0, window.scrollY);
+      const next =
+        y >= max - 3
           ? "Contact"
-          : sections
-              .filter(
-                (s) =>
-                  (document
-                    .getElementById(s.toLowerCase())
-                    ?.getBoundingClientRect().top ?? Infinity) <
-                  innerHeight * 0.36,
-              )
-              .pop() || "Home",
-      );
+          : sections[
+              offsets.reduce((index, offset, i) => (y >= offset ? i : index), 0)
+            ];
+      if (next !== last) {
+        last = next;
+        set(next);
+      }
+      if (compact !== y > 65) {
+        compact = y > 65;
+        shrink(compact);
+      }
+      if (!native && progress.current)
+        progress.current.style.transform =
+          "scaleX(" + Math.min(1, y / Math.max(1, max)) + ")";
     }
+    function measure() {
+      offsets = nodes.map(
+        (node) =>
+          node.getBoundingClientRect().top +
+          window.scrollY -
+          window.innerHeight * 0.36,
+      );
+      max = document.documentElement.scrollHeight - window.innerHeight;
+      update();
+    }
+    function schedule() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    }
+    const observer = new ResizeObserver(schedule);
+    nodes.forEach((n) => observer.observe(n));
+    window.addEventListener("resize", schedule);
+    measure();
     function key(e: KeyboardEvent) {
       if (e.key === "Escape") toggle(false);
     }
-    update();
-    window.addEventListener("scroll", update);
+    window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("keydown", key);
     return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", schedule);
       window.removeEventListener("scroll", update);
       window.removeEventListener("keydown", key);
     };
   }, []);
   return (
     <>
-      <motion.div className="progress" style={{ scaleX: scrollYProgress }} />
+      <div className="progress" ref={progress} />
       <header className={small ? "small" : ""}>
         <JellyButton
           href="#home"
@@ -249,8 +282,8 @@ function JellyNavbar() {
   );
 }
 function JellyCursor() {
-  const x = useSpring(-60, spring),
-    y = useSpring(-60, spring),
+  const x = useSpring(-60, { stiffness: 650, damping: 36, mass: 0.55 }),
+    y = useSpring(-60, { stiffness: 650, damping: 36, mass: 0.55 }),
     ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (
@@ -265,7 +298,6 @@ function JellyCursor() {
         "ring",
         !!(e.target as Element).closest("button,a,.glass"),
       );
-      document.documentElement.style.setProperty("--light", e.clientX + "px");
     }
     window.addEventListener("pointermove", move);
     return () => window.removeEventListener("pointermove", move);
@@ -343,7 +375,6 @@ function JellyLoader() {
   );
 }
 export function Shell({ children }: { children: ReactNode }) {
-  useChoreography();
   return (
     <MotionConfig reducedMotion="user">
       <JellyLoader />

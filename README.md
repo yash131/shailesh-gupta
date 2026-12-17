@@ -1,6 +1,6 @@
 # HONEY · Shailesh Gupta
 
-A Next.js App Router portfolio with React, TypeScript, Tailwind, Motion, GSAP ScrollTrigger, Lenis and a procedural React Three Fiber shader. The site uses local font packages and needs no database.
+A Next.js App Router portfolio with React, TypeScript, Tailwind, Motion, native scroll timelines and a procedural React Three Fiber shader. The site uses local font packages and needs no database.
 
 ## Run locally
 

@@ -36,11 +36,7 @@ body:before {
   inset: 0;
   z-index: -2;
   background:
-    radial-gradient(
-      ellipse at var(--light, 80%) 46%,
-      #ffedac44,
-      transparent 55%
-    ),
+    radial-gradient(ellipse at 80% 46%, #ffedac44, transparent 55%),
     linear-gradient(120deg, #fff, #fffef7 50%, #fff9e5);
 }
 h1,
@@ -197,8 +193,8 @@ header {
   left: 50%;
   transform: translateX(-50%);
   width: min(90%, 1360px);
-  background: #ffffffbd;
-  backdrop-filter: blur(24px);
+  background: #ffffffe0;
+  backdrop-filter: blur(8px);
   border: 1px solid white;
   padding: 11px 14px;
   box-shadow:
@@ -207,12 +203,12 @@ header {
     inset 0 -2px 6px #dfba4b11;
   justify-content: space-between;
   border-radius: 60px;
-  transition: 0.6s var(--ease);
+  transition: transform 0.36s var(--ease);
 }
-header.small {
-  top: 12px;
-  padding-block: 6px;
-  width: min(88%, 1270px);
+@media (min-width: 741px) {
+  header.small {
+    transform: translate(-50%, -10px) scale(0.98);
+  }
 }
 header:hover {
   border-radius: 42px 50px 46px 58px;
@@ -1110,5 +1106,74 @@ footer {
   .bento h3 {
     font-size: 16px;
     overflow-wrap: anywhere;
+  }
+}
+
+/* Browser-managed scrolling keeps wheel and touch input on the compositor. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  .art,
+  .cursor,
+  .progress {
+    will-change: transform;
+  }
+  @supports (animation-timeline: view()) {
+    .stream {
+      animation: fill-stream linear both;
+      animation-timeline: view();
+      animation-range: entry 35% exit 40%;
+    }
+    section:not(#home) h2 {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+    .orbit {
+      animation: drift linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+@supports (animation-timeline: scroll()) {
+  .progress {
+    animation: scroll-progress linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes scroll-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0.45;
+    transform: translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fill-stream {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes drift {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(10%);
   }
 }

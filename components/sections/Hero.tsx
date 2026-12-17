@@ -1,11 +1,13 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ArrowDown, ArrowUpRight, MapPin, Mouse, Hand } from "lucide-react";
 import { JellyButton, DownloadCV } from "../jelly/ui";
 import { headline, intro, location, name } from "../../data/portfolio";
 const JellyScene = dynamic(() => import("../three/JellyScene"), { ssr: false });
 export default function Hero() {
+  const frame = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
   const [pressed, set] = useState(false);
   return (
     <section id="home">
@@ -44,17 +46,29 @@ export default function Hero() {
                 matchMedia("(prefers-reduced-motion:reduce)").matches
               )
                 return;
-              e.currentTarget
-                .querySelectorAll<HTMLElement>(".drop")
-                .forEach((drop) => {
-                  const r = drop.getBoundingClientRect(),
-                    dx = r.x + r.width / 2 - e.clientX,
-                    dy = r.y + r.height / 2 - e.clientY;
+              const { currentTarget: art, clientX, clientY } = e;
+              cancelAnimationFrame(frame.current);
+              frame.current = requestAnimationFrame(() => {
+                const drops = Array.from(
+                  art.querySelectorAll<HTMLElement>(".drop"),
+                );
+                const positions = drops.map((drop) =>
+                  drop.getBoundingClientRect(),
+                );
+                drops.forEach((drop, i) => {
+                  const r = positions[i],
+                    dx = r.x + r.width / 2 - clientX,
+                    dy = r.y + r.height / 2 - clientY;
                   const factor =
                     Math.max(0, 1 - Math.hypot(dx, dy) / 140) * 0.65;
-                  drop.style.translate =
-                    dx * factor + "px " + dy * factor + "px";
+                  drop.style.translate = factor
+                    ? Math.round(dx * factor) +
+                      "px " +
+                      Math.round(dy * factor) +
+                      "px"
+                    : "";
                 });
+              });
             }}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
@@ -63,6 +77,7 @@ export default function Hero() {
             onPointerUp={() => set(false)}
             onPointerCancel={() => set(false)}
             onPointerLeave={(e) => {
+              cancelAnimationFrame(frame.current);
               set(false);
               e.currentTarget
                 .querySelectorAll<HTMLElement>(".drop")

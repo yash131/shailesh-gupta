@@ -1,6 +1,6 @@
 "use client";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { AdaptiveDpr } from "@react-three/drei";
+
 import { useEffect, useState, useRef, useMemo } from "react";
 import { Mesh, Vector2, ShaderMaterial } from "three";
 import { useReducedMotion, useInView } from "motion/react";
@@ -8,22 +8,24 @@ const vertexShader = `
 varying vec3 P, smoothNormal;
 uniform float time,pressure;
 uniform vec2 mouse;
-vec3 deform(vec3 n){
- float a=time*.53;
- float h=0.105*sin(4.1*n.x+a)*cos(3.5*n.y-a*.66)+.088*sin(4.*n.y+2.*n.x+a)*cos(2.*n.z)+.077*cos(4.*n.z+3.4*n.y+a*.57)+.04*sin(6.*n.x-4.*n.y+a);
- h-=.18*exp(-4.*dot(n.xy-mouse,n.xy-mouse));
- vec3 p=n*(1.+h);
- p.xy*=vec2(1.01+.1*pressure,1.-.19*pressure);
- return p;
-}
+// Compute the radial displacement and its gradient together. The tangent
+// component of the gradient gives a smooth normal without offset samples.
 void main(){
  vec3 n=position;
- vec3 u=normalize(cross(n,abs(n.y)>.97?vec3(1,0,0):vec3(0,1,0)));
- vec3 v=cross(n,u);
- vec3 p=deform(n);
- vec3 du=deform(normalize(n+.002*u))-deform(normalize(n-.002*u));
- vec3 dv=deform(normalize(n+.002*v))-deform(normalize(n-.002*v));
- smoothNormal=normalMatrix*normalize(cross(du,dv));
+ float a=time*.53;
+ float A=4.1*n.x+a,B=3.5*n.y-a*.66,C=4.*n.y+2.*n.x+a,D=2.*n.z;
+ float E=4.*n.z+3.4*n.y+a*.57,F=6.*n.x-4.*n.y+a;
+ vec2 diff=n.xy-mouse;
+ float dent=.18*exp(-4.*dot(diff,diff));
+ float r=1.+.105*sin(A)*cos(B)+.088*sin(C)*cos(D)+.077*cos(E)+.04*sin(F)-dent;
+ float cd=.088*cos(C)*cos(D);
+ vec3 g=vec3(.4305*cos(A)*cos(B)+2.*cd+.24*cos(F),
+ -.3675*sin(A)*sin(B)+4.*cd-.2618*sin(E)-.16*cos(F),
+ -.176*sin(C)*sin(D)-.308*sin(E));
+ g.xy+=8.*dent*diff;
+ vec3 stretch=vec3(1.01+.1*pressure,1.-.19*pressure,1.);
+ vec3 p=n*r*stretch;
+ smoothNormal=normalMatrix*normalize(((r+dot(g,n))*n-g)/stretch);
  P=(modelViewMatrix*vec4(p,1.)).xyz;
  gl_Position=projectionMatrix*vec4(P,1.);
 }`;
@@ -75,7 +77,7 @@ function Sculpture({
   useFrame(({ pointer }, delta) => {
     if (still || !ref.current) return;
     const uniforms = (ref.current.material as ShaderMaterial).uniforms;
-    const d = Math.min(0.034, delta);
+    const d = Math.min(0.05, delta);
     uniforms.time.value += d;
     const p = uniforms.pressure;
     vel.current += ((Number(pressed) - p.value) * 230 - vel.current * 12) * d;
@@ -91,7 +93,7 @@ function Sculpture({
   });
   return (
     <mesh ref={ref}>
-      <sphereGeometry args={[1, compact ? 96 : 192, compact ? 72 : 144]} />
+      <sphereGeometry args={[1, compact ? 64 : 112, compact ? 48 : 84]} />
       <shaderMaterial
         transparent
         uniforms={uniforms}
@@ -118,16 +120,17 @@ export default function JellyScene({ pressed }: { pressed: boolean }) {
       {ready && (
         <Canvas
           orthographic
+          resize={{ offsetSize: true }}
+          gl={{ antialias: false, alpha: true }}
           camera={{ position: [0, 0, 4], zoom: 1 }}
           onCreated={({ camera, size, gl }) => {
             camera.zoom = size.width / 2.55;
             camera.updateProjectionMatrix();
             gl.domElement.closest(".art")?.classList.add("live");
           }}
-          dpr={[1, compact ? 1 : 1.6]}
+          dpr={[1, compact ? 1 : 1.25]}
           frameloop={visible && !still ? "always" : "demand"}
         >
-          <AdaptiveDpr />
           <Fit />
           <Sculpture compact={compact} pressed={pressed} still={!!still} />
         </Canvas>
@@ -136,7 +139,22 @@ export default function JellyScene({ pressed }: { pressed: boolean }) {
   );
 }
 function Fit() {
-  useFrame(({ camera, size }) => {
+  // Stable CSS dimensions avoid reallocating the drawing buffer while
+  // the enclosing sculpture rotates. Reduce resolution on sustained stalls.
+  const sample = useRef({ elapsed: 0, frames: 0, slow: 0 });
+  useFrame(({ camera, size, viewport, setDpr }, delta) => {
+    const stats = sample.current;
+    if (delta > 0 && delta < 0.25) {
+      stats.elapsed += delta;
+      stats.frames++;
+      if (delta > 0.023) stats.slow++;
+      if (stats.elapsed > 0.65) {
+        if (stats.slow > stats.frames * 0.32 && viewport.dpr > 0.72)
+          setDpr(Math.max(0.72, viewport.dpr * 0.77));
+        stats.frames = stats.elapsed = stats.slow = 0;
+      }
+    }
+
     if (camera.zoom !== size.width / 2.55) {
       camera.zoom = size.width / 2.55;
       camera.updateProjectionMatrix();
