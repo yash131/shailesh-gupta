@@ -7,3 +7,4 @@ node_modules
 next-env.d.ts
 
 public/*.pdf
+!public/Shailesh_Gupta_CV.pdf

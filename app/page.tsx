@@ -12,6 +12,7 @@ import {
   CookingPot,
   Music,
   ArrowUp,
+  Download,
 } from "lucide-react";
 import {
   Shell,
@@ -143,6 +144,9 @@ export default function Page() {
       </main>
       <footer>
         © {d.name}
+        <JellyButton kind="gold" href={d.cv}>
+          <Download /> Download CV (PDF)
+        </JellyButton>
         <JellyButton kind="flat" href="#home">
           Back to top <ArrowUp />
         </JellyButton>

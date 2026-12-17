@@ -24,7 +24,7 @@ npm start
 
 - Confirm the 2021 overlap between Capsico and Sparsh and the shared April 2012 transition month between Agilent and SAI VPN. The CV lists Capsico as current. The site preserves these dates and the stated 12+ years.
 - Set NEXT_PUBLIC_CONTACT_EMAIL in Vercel to enable the email link, form and email draft fallback. This address will be publicly visible.
-- Set NEXT_PUBLIC_CV_URL to a public HTTPS link to an approved PDF to enable CV buttons. The PDF is not stored in Git. Redeploy after changing either setting.
+- The footer and CV links use public/Shailesh_Gupta_CV.pdf by default. Only commit a public copy without private contact details. NEXT_PUBLIC_CV_URL can override the default after a rebuild.
 - Update data/portfolio.ts for profile changes and public/preview.png for the sharing preview.
 - Test touch, keyboard, motion preferences, the PDF download, section links and form on a preview deployment. The intro runs once per tab session. Without WebGL the hero uses a CSS surface.
 
