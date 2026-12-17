@@ -143,10 +143,23 @@ export default function Page() {
         <Contact />
       </main>
       <footer>
-        © {d.name}
-        <JellyButton kind="gold" href={d.cv}>
-          <Download /> Download CV (PDF)
-        </JellyButton>
+        <div className="cv-panel">
+          <div>
+            <h2>Shailesh Gupta’s CV</h2>
+            <p>Professional experience, skills and education · 2 pages</p>
+          </div>
+          <a
+            className="btn gold cv-download"
+            href={d.cv}
+            download="Shailesh_Gupta_CV.pdf"
+          >
+            <span className="skin" aria-hidden="true" />
+            <span className="label">
+              <Download aria-hidden="true" /> Download CV (PDF)
+            </span>
+          </a>
+        </div>
+        <span>© {d.name}</span>
         <JellyButton kind="flat" href="#home">
           Back to top <ArrowUp />
         </JellyButton>

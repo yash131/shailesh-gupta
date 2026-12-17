@@ -1,6 +1,6 @@
 export const email = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "",
   location = "Uttar Pradesh, India",
-  cv = process.env.NEXT_PUBLIC_CV_URL || "/Shailesh_Gupta_CV.pdf",
+  cv = "/Shailesh_Gupta_CV.pdf",
   name = "Shailesh Gupta";
 export const headline =
   "Finance. CRM Operations. Strategic Business Leadership.";

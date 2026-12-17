@@ -93,16 +93,10 @@ export function JellyButton({
   );
 }
 export function DownloadCV({ short = false }: { short?: boolean }) {
-  if (!cv)
-    return short ? (
-      <JellyButton kind="gold" href="#experience">
-        Experience
-      </JellyButton>
-    ) : null;
   return (
     <JellyButton href={cv} kind={short ? "gold" : ""}>
       <Download />
-      {short ? "Download CV" : "Download Resume"}
+      {short ? "Download CV" : "Download CV (PDF)"}
     </JellyButton>
   );
 }

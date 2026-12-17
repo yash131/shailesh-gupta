@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import { Copy, Send, Check, LoaderCircle, Mail } from "lucide-react";
-import { skills, email, location, cv } from "../../data/portfolio";
+import { skills, email, location } from "../../data/portfolio";
 import { JellyButton, JellyCard, DownloadCV } from "../jelly/ui";
 export function Skills() {
   const [selected, set] = useState(skills[0][1]);
@@ -95,7 +95,7 @@ export function Contact() {
               </JellyButton>
             </>
           )}{" "}
-          {cv && <DownloadCV short />}
+          <DownloadCV short />
         </div>
       </div>
       {email ? (
