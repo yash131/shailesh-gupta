@@ -1,0 +1,355 @@
+"use client";
+import {
+  motion,
+  AnimatePresence,
+  useScroll,
+  useSpring,
+  useReducedMotion,
+  MotionConfig,
+} from "motion/react";
+import { useState, useEffect, useRef, ReactNode } from "react";
+import { Download, Menu, X, Plus, ArrowUp } from "lucide-react";
+import { spring, useJellyPhysics, useChoreography } from "../../hooks/motion";
+import { cv } from "../../data/portfolio";
+type Props = {
+  children: ReactNode;
+  href?: string;
+  onClick?: () => void;
+  kind?: string;
+  label?: string;
+  active?: boolean;
+  expanded?: boolean;
+  submit?: boolean;
+  disabled?: boolean;
+  selected?: boolean;
+};
+export function JellyButton({
+  children,
+  href,
+  onClick,
+  kind = "",
+  label,
+  active,
+  expanded,
+  submit,
+  disabled,
+  selected,
+}: Props) {
+  const physics = useJellyPhysics(),
+    [tap, set] = useState(0);
+  const props = {
+    ...physics,
+    onClick,
+    className: "btn " + kind,
+    "aria-label": label,
+    "aria-expanded": expanded,
+    "aria-pressed": selected,
+    onPointerDown: () => set((t) => t + 1),
+    whileHover: "hover",
+    whileTap: "press",
+    initial: "rest",
+    animate: "rest",
+    transition: spring,
+  };
+  const content = (
+    <>
+      <motion.span
+        className="skin"
+        variants={{
+          rest: { scaleX: 1, scaleY: 1 },
+          hover: { scaleX: 1.065, scaleY: 0.96 },
+          press: { scaleX: 0.93, scaleY: 0.86 },
+        }}
+        transition={spring}
+      >
+        {tap > 0 && <i key={tap} />}
+      </motion.span>
+      {active && (
+        <motion.span
+          layoutId="current"
+          className="active"
+          transition={spring}
+        />
+      )}
+      <span className="label">{children}</span>
+    </>
+  );
+  return href ? (
+    <motion.a
+      {...props}
+      href={href}
+      download={href === cv || undefined}
+      aria-current={active ? "location" : undefined}
+    >
+      {content}
+    </motion.a>
+  ) : (
+    <motion.button
+      {...props}
+      disabled={disabled}
+      type={submit ? "submit" : "button"}
+    >
+      {content}
+    </motion.button>
+  );
+}
+export function DownloadCV({ short = false }: { short?: boolean }) {
+  if (!cv)
+    return short ? (
+      <JellyButton kind="gold" href="#experience">
+        Experience
+      </JellyButton>
+    ) : null;
+  return (
+    <JellyButton href={cv} kind={short ? "gold" : ""}>
+      <Download />
+      {short ? "Download CV" : "Download Resume"}
+    </JellyButton>
+  );
+}
+export function JellyCard({
+  children,
+  kind = "",
+}: {
+  children: ReactNode;
+  kind?: string;
+}) {
+  const props = useJellyPhysics(true);
+  return (
+    <motion.div
+      {...props}
+      className={"glass " + kind}
+      initial={{ y: 18 }}
+      whileInView={{ y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ scale: 1.018, borderRadius: 38 }}
+      transition={spring}
+    >
+      {children}
+    </motion.div>
+  );
+}
+export function JellyAccordion({
+  title,
+  children,
+  open = false,
+}: {
+  title: ReactNode;
+  children: ReactNode;
+  open?: boolean;
+}) {
+  const [show, set] = useState(open);
+  return (
+    <>
+      <JellyButton kind="flat full" expanded={show} onClick={() => set(!show)}>
+        {title}
+        <Plus className={show ? "turn" : ""} />
+      </JellyButton>
+      <AnimatePresence initial={false}>
+        {show && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.36 }}
+            style={{ overflow: "hidden" }}
+          >
+            <div className="detail">{children}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+const sections = [
+  "Home",
+  "About",
+  "Experience",
+  "Expertise",
+  "Education",
+  "Certifications",
+  "Contact",
+];
+function JellyNavbar() {
+  const [active, set] = useState("Home"),
+    [open, toggle] = useState(false),
+    [small, shrink] = useState(false);
+  const { scrollYProgress } = useScroll();
+  useEffect(() => {
+    function update() {
+      shrink(scrollY > 65);
+      set(
+        innerHeight + scrollY >= document.documentElement.scrollHeight - 3
+          ? "Contact"
+          : sections
+              .filter(
+                (s) =>
+                  (document
+                    .getElementById(s.toLowerCase())
+                    ?.getBoundingClientRect().top ?? Infinity) <
+                  innerHeight * 0.36,
+              )
+              .pop() || "Home",
+      );
+    }
+    function key(e: KeyboardEvent) {
+      if (e.key === "Escape") toggle(false);
+    }
+    update();
+    window.addEventListener("scroll", update);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("keydown", key);
+    };
+  }, []);
+  return (
+    <>
+      <motion.div className="progress" style={{ scaleX: scrollYProgress }} />
+      <header className={small ? "small" : ""}>
+        <JellyButton
+          href="#home"
+          kind="logo flat"
+          label="Shailesh Gupta home"
+          onClick={() => toggle(false)}
+        >
+          SG<span>.</span>
+        </JellyButton>
+        <nav className={open ? "open" : ""}>
+          {sections.map((s) => (
+            <JellyButton
+              key={s}
+              active={active === s}
+              href={"#" + s.toLowerCase()}
+              kind="flat"
+              onClick={() => toggle(false)}
+            >
+              {s}
+            </JellyButton>
+          ))}
+        </nav>
+        <DownloadCV short />
+        <JellyButton
+          kind="menu flat"
+          label="Toggle navigation"
+          expanded={open}
+          onClick={() => toggle(!open)}
+        >
+          {open ? <X /> : <Menu />}
+        </JellyButton>
+      </header>
+      {small && (
+        <div className="top">
+          <JellyButton kind="gold" href="#home" label="Back to top">
+            <ArrowUp />
+          </JellyButton>
+        </div>
+      )}
+    </>
+  );
+}
+function JellyCursor() {
+  const x = useSpring(-60, spring),
+    y = useSpring(-60, spring),
+    ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (
+      !matchMedia("(pointer:fine) and (prefers-reduced-motion:no-preference)")
+        .matches
+    )
+      return;
+    function move(e: PointerEvent) {
+      x.set(e.clientX);
+      y.set(e.clientY);
+      ref.current?.classList.toggle(
+        "ring",
+        !!(e.target as Element).closest("button,a,.glass"),
+      );
+      document.documentElement.style.setProperty("--light", e.clientX + "px");
+    }
+    window.addEventListener("pointermove", move);
+    return () => window.removeEventListener("pointermove", move);
+  }, [x, y]);
+  return <motion.div className="cursor" ref={ref} style={{ x, y }} />;
+}
+function JellyLoader() {
+  const [show, set] = useState(false),
+    off = useReducedMotion();
+  useEffect(() => {
+    if (
+      off ||
+      matchMedia("(prefers-reduced-motion:reduce)").matches ||
+      location.hash
+    )
+      return;
+    try {
+      if (sessionStorage.honey) return;
+    } catch {}
+    const start = setTimeout(() => set(true), 0),
+      end = setTimeout(() => {
+        set(false);
+        try {
+          sessionStorage.honey = "1";
+        } catch {}
+      }, 1450);
+    return () => {
+      clearTimeout(start);
+      clearTimeout(end);
+    };
+  }, [off]);
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div className="loader" exit={{ opacity: 0, scale: 1.4 }}>
+          <div>
+            {[-1, 0, 1].map((i) => (
+              <motion.i
+                key={i}
+                initial={{ x: i * 110, scale: 0.23 }}
+                animate={{
+                  x: 0,
+                  scale: [0.23, 1, 0.93, 1, 16],
+                  opacity: [1, 1, 1, 1, 0],
+                }}
+                transition={{
+                  duration: 1.5,
+                  x: { duration: 0.58 },
+                  times: [0, 0.39, 0.54, 0.8, 1],
+                }}
+              />
+            ))}
+            <motion.b
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.54 }}
+            >
+              SG
+            </motion.b>
+          </div>
+          <JellyButton
+            kind="flat"
+            onClick={() => {
+              set(false);
+              try {
+                sessionStorage.honey = "1";
+              } catch {}
+            }}
+          >
+            Skip intro
+          </JellyButton>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+export function Shell({ children }: { children: ReactNode }) {
+  useChoreography();
+  return (
+    <MotionConfig reducedMotion="user">
+      <JellyLoader />
+      <JellyCursor />
+      <JellyNavbar />
+      {children}
+    </MotionConfig>
+  );
+}
