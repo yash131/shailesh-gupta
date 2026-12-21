@@ -17,6 +17,7 @@ export const motion = {
   loading: 1,
   force: 0,
   diagram: 0,
+  nativeWheel: false,
 };
 export function useLenis(quiet: boolean) {
   useLayoutEffect(() => {
@@ -34,7 +35,7 @@ export function useLenis(quiet: boolean) {
       opt = { signal: events.signal };
     const lenis = quiet
       ? null
-      : new Lenis({ lerp: 0.105, anchors: { offset: -26 }, smoothWheel: true });
+      : new Lenis({ lerp: 0.135, anchors: { offset: -26 }, smoothWheel: true });
     lenis?.on("scroll", ScrollTrigger.update);
     let x = 0,
       y = 0,
@@ -45,8 +46,13 @@ export function useLenis(quiet: boolean) {
       forceVelocity = 0,
       goal = 0;
     let marks: number[] = [];
+    let letterCenters: { x: number; y: number }[] = [];
+    let pointerMoved = false,
+      dirty = false;
+    let lastStep = performance.now();
     let pin: ScrollTrigger | undefined;
     function measure() {
+      letterCenters = [];
       const diagram = $(".diagram");
       if (!diagram) return;
       m.diagram = diagram.offsetTop + diagram.offsetHeight / 2;
@@ -87,7 +93,14 @@ export function useLenis(quiet: boolean) {
       let pos = scrollY;
       if (Math.abs(pos - last) > 0.1) {
         direction = pos > last ? 1 : -1;
-        speed = gsap.utils.clamp(-22, 22, (pos - last) * 0.52);
+        const now = performance.now();
+        const elapsed = gsap.utils.clamp(8, 50, now - lastStep);
+        speed = gsap.utils.clamp(-22, 22, ((pos - last) * 8.67) / elapsed);
+        lastStep = now;
+        if (pos < innerHeight * 1.3) {
+          letterCenters = [];
+          dirty = pointerMoved;
+        }
         header.classList.toggle("hide", !quiet && direction > 0 && pos > 110);
       }
       last = pos;
@@ -119,31 +132,48 @@ export function useLenis(quiet: boolean) {
     const coords = dots.map(() => ({ x: 0, y: 0 }));
     let cx = 0,
       cy = 0,
-      offset = 0,
-      dirty = false;
+      offset = 0;
+    const visible = new Set<Element>();
+    const viewObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visible.add(entry.target);
+          else {
+            visible.delete(entry.target);
+            if (entry.target instanceof HTMLElement)
+              entry.target.style.removeProperty("--skew");
+          }
+        }
+      },
+      { rootMargin: "100px 0px" },
+    );
+    for (const node of [...heads, ...marquees]) viewObserver.observe(node);
+    let previousSkew = NaN;
     const fine = matchMedia("(min-width:769px) and (pointer:fine)");
     addEventListener(
       "pointermove",
       (e) => {
         x = e.clientX;
         y = e.clientY;
-        dirty = true;
+        dirty = pointerMoved = true;
         goal = 1;
         if (!fine.matches || document.body.classList.contains("graphics-lite"))
           return;
         cursor.style.opacity = "1";
         const target = (e.target as Element).closest("a,button");
-        ring.textContent = target
+        const label = target
           ? target.hasAttribute("data-scroll")
             ? "SCROLL"
             : "VIEW"
           : "";
+        if (ring.textContent !== label) ring.textContent = label;
       },
       opt,
     );
     document.documentElement.addEventListener(
       "pointerleave",
       () => {
+        dirty = pointerMoved = false;
         goal = 0;
         cursor.style.opacity = "0";
         letters.forEach((el) => el.classList.remove("near"));
@@ -160,6 +190,9 @@ export function useLenis(quiet: boolean) {
       opt,
     );
     function tick(time: number, ms: number) {
+      // Keep wheel input responsive if the GPU cannot keep up with the page.
+      // Lenis still coordinates anchor navigation and ScrollTrigger.
+      if (!lenis!.isScrolling) lenis!.options.smoothWheel = !m.nativeWheel;
       lenis!.raf(time * 1000);
       if (document.hidden) return;
       const dt = Math.min(ms / 1000, 0.04),
@@ -205,26 +238,44 @@ export function useLenis(quiet: boolean) {
       offset =
         (offset + dt * direction * (3 + Math.abs(m.velocity) * 1.2) + 25) % 25;
       for (const band of marquees)
-        band.style.transform =
-          "translate3d(" +
-          (-12.5 + (offset - 12.5) * Number(band.dataset.speed)) +
-          "%,0,0)";
-      for (const h of heads)
-        h.style.setProperty("--skew", m.velocity * 0.16 + "deg");
+        if (visible.has(band))
+          band.style.transform =
+            "translate3d(" +
+            (-12.5 + (offset - 12.5) * Number(band.dataset.speed)) +
+            "%,0,0)";
+      const skew = Math.round(m.velocity * 16) / 100;
+      if (previousSkew !== skew) {
+        for (const h of heads)
+          if (visible.has(h)) h.style.setProperty("--skew", skew + "deg");
+        previousSkew = skew;
+      }
       if (!fine.matches) return;
-      if (dirty && scrollY < innerHeight * 1.25) {
+      if (dirty && scrollY < innerHeight * 1.25 && Math.abs(m.velocity) < 0.2) {
         dirty = false;
-        const distances = letters.map((b) => {
-          let r = b.getBoundingClientRect();
-          return Math.hypot(r.x + r.width / 2 - x, r.y + r.height / 2 - y);
+        if (!letterCenters.length)
+          letterCenters = letters.map((letter) => {
+            const r = letter.getBoundingClientRect();
+            return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+          });
+        letters.forEach((letter, i) => {
+          const center = letterCenters[i];
+          letter.classList.toggle(
+            "near",
+            (center.x - x) ** 2 + (center.y - y) ** 2 < 95 ** 2,
+          );
         });
-        letters.forEach((b, i) =>
-          b.classList.toggle("near", distances[i] < 95),
-        );
       }
       if (
         cursor.style.opacity !== "1" ||
         document.body.classList.contains("graphics-lite")
+      )
+        return;
+      if (
+        Math.abs(coords[coords.length - 1].x - x) +
+          Math.abs(coords[coords.length - 1].y - y) +
+          Math.abs(cx - x) +
+          Math.abs(cy - y) <
+        0.1
       )
         return;
       cx += (x - cx) * f * 1.48;
@@ -245,29 +296,31 @@ export function useLenis(quiet: boolean) {
       m.loading = 1;
       const count = { v: 0 };
       const loaderCount = $(".loader small");
+      const loader = $(".loader");
       gsap
         .timeline()
         .to(count, {
           v: 100,
-          duration: 1.15,
+          duration: 0.88,
           onUpdate: () => {
             loaderCount.textContent = Math.round(count.v) + "%";
           },
         })
         .to(m, { loading: 0, duration: 0.85, ease: "power3.inOut" })
         .to(
-          ".loader",
-          { yPercent: -101, duration: 0.72, ease: "power3.inOut" },
+          loader,
+          { yPercent: -101, duration: 0.6, ease: "power3.inOut" },
           "<",
         )
+        .set(loader, { visibility: "hidden" })
         .from(
           "h1 .letter",
           {
             opacity: 0,
             yPercent: 108,
             rotate: 14,
-            filter: "blur(9px)",
-            stagger: 0.042,
+            filter: "blur(4px)",
+            stagger: 0.032,
             duration: 0.78,
             ease: "power3.out",
           },
@@ -276,7 +329,7 @@ export function useLenis(quiet: boolean) {
       all("[data-value]").forEach((el) => {
         const o = { v: 0 };
         gsap.to(o, {
-          delay: 1.48,
+          delay: 1.2,
           v: Number(el.dataset.value),
           duration: 1.25,
           onUpdate: () => {
@@ -383,7 +436,7 @@ export function useLenis(quiet: boolean) {
           rotationX: 35,
           y: 58,
           opacity: 0,
-          filter: "blur(7px)",
+
           duration: 0.8,
           scrollTrigger,
         });
@@ -467,7 +520,8 @@ export function useLenis(quiet: boolean) {
     });
     return () => {
       flip?.cancel();
-
+      viewObserver.disconnect();
+      heads.forEach((h) => h.style.removeProperty("--skew"));
       letters.forEach((el) => el.classList.remove("near"));
       events.abort();
       observer.disconnect();

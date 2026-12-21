@@ -14,12 +14,16 @@ export function scrambleKicker(label: HTMLElement) {
   const text = label.textContent ?? "";
   const pool = "ABCDEFGHIJKLMNOPQRSTUVWXYZ✦";
   const state = { progress: 0 };
+  let frame = -1;
   gsap.to(state, {
     progress: 1,
     duration: 0.6,
     ease: "none",
     scrollTrigger: { trigger: label, start: "top 98%", once: true },
     onUpdate: () => {
+      const next = Math.floor(state.progress * 15);
+      if (next === frame) return;
+      frame = next;
       label.textContent = [...text]
         .map((c, i) =>
           i < Math.floor(state.progress * text.length) || /\s/.test(c)

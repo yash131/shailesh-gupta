@@ -39,18 +39,24 @@ p.xy=turn(.055*sin(t*.56)+.08*sin(t*.2))*p.xy;
 p.xy=turn(-.26*clamp(1.-stage,0.,1.)*(1.-loading))*p.xy;
 p.xy=p.xy*radius+center;p.z*=radius;
 vec2 delta=p.xy-pointer;
+if(abs(force)>.002){
 float weight=exp(-dot(delta,delta)*2.5)*force;
 p.xy+=weight*(turn(1.8)*delta-delta+.14*normalize(delta+.0001));
+}
+float pulse=0.;
+if(burstAge<1.){
 vec2 impact=p.xy-hit;
-float pulse=exp(-pow(abs(length(impact)-burstAge*4.)*5.,2.))*max(0.,1.-burstAge);
+pulse=exp(-pow(abs(length(impact)-burstAge*4.)*5.,2.))*max(0.,1.-burstAge);
 p.xy+=normalize(impact+.0001)*pulse*.48;
+}
 vec4 mv=modelViewMatrix*vec4(p,1.);
 gl_Position=projectionMatrix*mv;
 float twinkle=.5+.5*sin(t*(1.+seed*2.)+seed*210.);
 float hot=step(abs(job-floor((1.45-helix.y)/2.9*5.)),.1)*step(3.6,stage)*step(stage,4.4)+pulse;
-stretch=1.+min(abs(velocity)*.2,3.)+trail*.3;
+// Point sprites rasterize a square, even for narrow streaks.
+stretch=1.+min(abs(velocity)*.047,.72)+trail*.05;
 sparkle=step(.85,seed);
-gl_PointSize=(1.+.18*sparkle)*scalePx*(2.3+4.*seed+twinkle*2.+hot*5.)*6./max(1.,-mv.z)*stretch;
+gl_PointSize=min(18.,(1.+.18*sparkle)*scalePx*(2.3+4.*seed+twinkle*2.+hot*5.)*6./max(1.,-mv.z)*stretch);
 alpha=(1.-.38*sparkle)*(.54+.44*twinkle+hot)* (trail>0.?.13:1.);
 }`;
 export const fragment = /* glsl */ `
@@ -61,8 +67,10 @@ if(r>1.) discard;
 vec3 core=vec3(245.,163.,0.)/255.;
 vec3 edge=vec3(255.,214.,10.)/255.;
 vec3 pale=vec3(255.,243.,196.)/255.;
-vec3 pigment=mix(core,edge,smoothstep(.07,.68,r));
-vec3 c=sRGBTransferEOTF(vec4(mix(pigment,pale,sparkle),1.)).rgb;
+// Decode constants rather than doing a power function on each fragment.
+vec3 c=mix(sRGBTransferEOTF(vec4(core,1.)).rgb,
+           sRGBTransferEOTF(vec4(edge,1.)).rgb,smoothstep(.07,.68,r));
+c=mix(c,sRGBTransferEOTF(vec4(pale,1.)).rgb,sparkle);
 gl_FragColor=vec4(c,min(1.,alpha*(1.-smoothstep(.22,.99,r))));
 #include <colorspace_fragment>
 }`;

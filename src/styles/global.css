@@ -1,3 +1,9 @@
+/* Isolate the scroll colour from every descendant's computed style. */
+@property --scene-bg {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #fffdf4;
+}
 :root {
   --paper: #fffdf4;
   --sun: #ffd60a;
@@ -46,8 +52,7 @@ main {
   overflow: clip;
 }
 #world,
-#world:before,
-body:after {
+#world:before {
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -66,13 +71,6 @@ body:after {
     linear-gradient(#f5a30010 1px, transparent 1px),
     linear-gradient(90deg, #f5a30010 1px, transparent 1px);
   background-size: 72px 72px;
-}
-body:after {
-  content: "";
-  z-index: 4;
-  opacity: 0.043;
-  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' width='160' height='160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.65' d='M0 0H160V160H0z'/%3E%3C/svg%3E");
-  filter: grayscale(1);
 }
 small,
 .menu {
@@ -111,7 +109,7 @@ header {
 }
 header.scrolled {
   background: #fffdf4e8;
-  backdrop-filter: blur(16px);
+  backdrop-filter: blur(8px);
 }
 #counter span {
   display: inline-block;
@@ -684,17 +682,18 @@ footer div:hover {
   letter-spacing: -0.1em;
 }
 .loader div {
-  background: radial-gradient(var(--ink) 40%, transparent 45%) 0 0/6px 6px;
-  background-clip: text;
-  color: transparent;
-  animation: converge 0.96s both;
+  position: relative;
+  width: 240px;
+  height: 130px;
 }
-@keyframes converge {
-  from {
-    transform: scale(2);
-    opacity: 0;
-    filter: blur(10px);
-  }
+.loader canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.loader {
+  overflow: clip;
 }
 .cursor {
   pointer-events: none;
@@ -1087,6 +1086,15 @@ footer div:hover {
 }
 #counter {
   padding: 7px 3px;
-  background: var(--scene-bg, var(--paper));
+  background: #fffdf4cb;
   border-radius: 15px;
+}
+
+.graphics-lite header,
+header.hide:not(.open):not(:focus-within) {
+  backdrop-filter: none;
+  background: #fffdf4f5;
+}
+.graphics-lite .grid article:hover:before {
+  animation: none;
 }

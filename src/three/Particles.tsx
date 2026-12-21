@@ -85,6 +85,14 @@ export default function Particles({
 }) {
   const materials = useRef<(ShaderMaterial | null)[]>([]);
   const attrs = useMemo(() => formations(mobile ? 3500 : 9000), [mobile]);
+  // Uniformly sample the full formations so the orbit and both helix strands
+  // remain visible when reducing the two translucent trail passes.
+  const sample = useMemo(() => {
+    const count = mobile ? 3500 : 9000;
+    return new Uint16Array(
+      Array.from({ length: count }, (_, i) => (i * 3253) % count),
+    );
+  }, [mobile]);
   const u = useMemo(
     () => ({
       clockTime: { value: 0 },
@@ -102,6 +110,7 @@ export default function Particles({
     }),
     [],
   );
+  const keys = useMemo(() => Object.keys(u) as (keyof typeof u)[], [u]);
   useFrame(({ camera, size, gl }, dt) => {
     const delta = Math.min(0.05, dt),
       w = (4.97 * size.width) / size.height,
@@ -131,8 +140,7 @@ export default function Particles({
     u.loading.value = m.loading;
     for (const material of materials.current)
       if (material) {
-        for (const key of Object.keys(u) as (keyof typeof u)[])
-          material.uniforms[key].value = u[key].value;
+        for (const key of keys) material.uniforms[key].value = u[key].value;
       }
     camera.position.z = 6 - 1.48 * Math.sin(t * Math.PI) ** 4;
     camera.rotation.set(m.y * 0.047, m.x * 0.055, 0.055 * Math.sin(t * 6.28));
@@ -141,7 +149,11 @@ export default function Particles({
     <>
       {(mobile || lite ? [0] : [2, 1, 0]).map((trail) => (
         <points key={trail} frustumCulled={false}>
-          <bufferGeometry>
+          <bufferGeometry
+            drawRange-start={0}
+            drawRange-count={trail ? 2400 : sample.length}
+          >
+            <bufferAttribute attach="index" args={[sample, 1]} />
             {attrs.map(([key, array]) => (
               <bufferAttribute
                 key={key}
