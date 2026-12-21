@@ -1,39 +1,45 @@
-# HONEY · Shailesh Gupta
+# Shailesh Gupta • Portfolio
 
-A Next.js App Router portfolio with React, TypeScript, Tailwind, Motion, native scroll timelines and a procedural React Three Fiber shader. The site uses local font packages and needs no database.
+A static React + TypeScript portfolio with Vite, WebGL, React Three Fiber, GSAP ScrollTrigger and Lenis. Set VITE_CONTACT_EMAIL to an approved public email at build time to enable the email and copy buttons.
 
 ## Run locally
 
-Install Node.js 24 with npm. Extract the ZIP and open a terminal in the folder containing package.json.
+Install Node.js 22.12+ or 24 LTS. Open the project folder that contains package.json in a terminal.
 
 ```sh
-npm ci
+npm install
 npm run dev
 ```
 
-Open http://localhost:3000. For a local production check, stop development and run the following commands.
+Open the Local URL printed by Vite. To type-check, build and preview the production site, run
 
 ```sh
-npm run lint
-npm run typecheck
 npm run build
-npm start
+npm run preview
 ```
 
-## Review before publishing
-
-- Confirm the 2021 overlap between Capsico and Sparsh and the shared April 2012 transition month between Agilent and SAI VPN. The CV lists Capsico as current. The site preserves these dates and the stated 12+ years.
-- Set NEXT_PUBLIC_CONTACT_EMAIL in Vercel to enable the email link, form and email draft fallback. This address will be publicly visible.
-- The footer and CV links use public/Shailesh_Gupta_CV.pdf by default. Only commit a public copy without private contact details.
-- Update data/portfolio.ts for profile changes and public/preview.png for the sharing preview.
-- Test touch, keyboard, motion preferences, the PDF download, section links and form on a preview deployment. The intro runs once per tab session. Without WebGL the hero uses a CSS surface.
-
-## Email
-
-Copy .env.example to .env.local for local use. Set RESEND_API_KEY to your private Resend sending key and CONTACT_FROM to a sender address on your verified domain. Never commit .env.local. The server sends only to the portfolio email. The visitor's address is used for replies. Restart after changes.
-
-Without credentials the API returns 503 and the form offers a prefilled email draft. Visitors still need to send it in their own mail app. A provider message ID confirms acceptance, not inbox receipt. Test with a real message after setup and check delivery in Resend. Enable rate limiting for POST /api/contact on your hosting platform before opening the form to public traffic.
+The build writes dist/. Use a server to preview the files. Opening index.html directly from disk will bypass Vite.
 
 ## Deploy on Vercel
 
-Import yash131/shailesh-gupta at https://vercel.com/new. Use main, the repository root, the Next.js preset and Node.js 24. Add the desired environment variables and deploy. Set SITE_URL for a custom HTTPS origin after configuring your domain and DNS, then redeploy.
+1. Create an empty GitHub repository. Push the extracted project files with package.json and vercel.json at the repository root. Keep node_modules and dist out of Git.
+2. Sign in to [Vercel](https://vercel.com/new) with GitHub. Choose the repository under Import Git Repository and click Import. If it is missing, allow the Vercel integration to access that repository on GitHub.
+3. Select the project root, Vite preset, npm run build as the build command and dist as the output directory. The included vercel.json sets these values and routes SPA paths to index.html.
+4. Click Deploy. Open the generated URL, test the section links and download the CV. For an existing production domain, verify this preview before switching the domain.
+
+## Content
+
+Edit src/data/profile.ts to update Shailesh’s name, location, rotating roles, summary, interests, capabilities, employment and education. Edit the stats in src/components/Hero.tsx and the SEO text in index.html if those details change. The download uses the repository’s existing public/Shailesh_Gupta_CV.pdf. Replace it separately with a shareable PDF under that exact filename when updating the CV. Check personal details before publishing.
+
+## Motion and performance
+
+The WebGL scene is lazy-loaded. Below 768 px the canvas uses 3,500 particles, omits trails and postprocessing, and the hero scrolls normally. Larger screens use 9,000 particles. Software rendering and sustained low frame rates reduce effects. System reduced motion skips WebGL, smooth scrolling and animated reveals. WebGL2 is optional for reading the site. The typefaces are local variable builds of Space Grotesk and Inter from Fontsource. See their package licenses.
+
+## Files
+
+- index.html, package.json, package-lock.json, tsconfig.json, vite.config.ts, vercel.json, .gitignore and README.md
+- public/Shailesh_Gupta_CV.pdf
+- src/main.tsx and src/App.tsx
+- src/components/ — About, Contact, Cursor, Education, Experience, Expertise, Footer, Hero, Marquee, Nav, Preloader and Shared (.tsx)
+- src/data/profile.ts, src/styles/global.css and src/hooks/useLenis.ts
+- src/three/ — Scene.tsx, Particles.tsx, FloatingShapes.tsx and shaders.ts
