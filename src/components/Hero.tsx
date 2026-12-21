@@ -1,5 +1,5 @@
 import { profile as p } from "../data/profile";
-import { Arrow } from "./Shared";
+import { Arrow, CV } from "./Shared";
 export default function Hero() {
   return (
     <section id="Home">
@@ -10,9 +10,11 @@ export default function Hero() {
           </small>
           <h1 aria-label={p.name}>
             {p.name.split(" ").map((word, i) => (
-              <span key={word} aria-hidden>
+              <span className="name-line" key={word} aria-hidden>
                 {[...word].map((l, j) => (
-                  <b key={j}>{l}</b>
+                  <span className="letter" key={j}>
+                    {l}
+                  </span>
                 ))}
                 {i === 1 && <em />}
               </span>
@@ -34,6 +36,7 @@ export default function Hero() {
             <a className="pill" href="#Contact">
               Contact Me <Arrow />
             </a>
+            <CV />
           </div>
         </div>
         <div className="diagram" aria-hidden>

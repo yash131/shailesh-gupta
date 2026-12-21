@@ -4,7 +4,7 @@ attribute float seed;
 uniform float stage,clockTime,velocity,job,scalePx,burstAge,force,loading,trail;
 uniform vec2 pointer,center,hit;
 uniform float radius;
-varying float alpha,stretch,hot;
+varying float alpha,stretch,sparkle;
 float hash(vec2 p){return fract(sin(dot(p,vec2(17.41,83.17)))*4517.73);}
 float corner(vec2 i,vec2 d){
 float a=hash(i)*6.28318;
@@ -47,16 +47,22 @@ p.xy+=normalize(impact+.0001)*pulse*.48;
 vec4 mv=modelViewMatrix*vec4(p,1.);
 gl_Position=projectionMatrix*mv;
 float twinkle=.5+.5*sin(t*(1.+seed*2.)+seed*210.);
-hot=step(abs(job-floor((1.45-helix.y)/2.9*5.)),.1)*step(3.6,stage)*step(stage,4.4)+pulse;
+float hot=step(abs(job-floor((1.45-helix.y)/2.9*5.)),.1)*step(3.6,stage)*step(stage,4.4)+pulse;
 stretch=1.+min(abs(velocity)*.2,3.)+trail*.3;
-gl_PointSize=scalePx*(2.3+4.*seed+twinkle*2.+hot*5.)*6./max(1.,-mv.z)*stretch;
-alpha=(.54+.44*twinkle+hot)* (trail>0.?.13:1.);
+sparkle=step(.85,seed);
+gl_PointSize=(1.+.18*sparkle)*scalePx*(2.3+4.*seed+twinkle*2.+hot*5.)*6./max(1.,-mv.z)*stretch;
+alpha=(1.-.38*sparkle)*(.54+.44*twinkle+hot)* (trail>0.?.13:1.);
 }`;
 export const fragment = /* glsl */ `
-varying float alpha,stretch,hot;
+varying float alpha,stretch,sparkle;
 void main(){vec2 q=gl_PointCoord-.5;q.x*=stretch;float r=length(q)*2.;
 if(r>1.) discard;
-vec3 c=mix(vec3(1.,.38,0.),vec3(1.,.68,.003),smoothstep(.15,.86,r));
+// Hex palette is sRGB. Decode before Three applies output color management.
+vec3 core=vec3(245.,163.,0.)/255.;
+vec3 edge=vec3(255.,214.,10.)/255.;
+vec3 pale=vec3(255.,243.,196.)/255.;
+vec3 pigment=mix(core,edge,smoothstep(.07,.68,r));
+vec3 c=sRGBTransferEOTF(vec4(mix(pigment,pale,sparkle),1.)).rgb;
 gl_FragColor=vec4(c,min(1.,alpha*(1.-smoothstep(.22,.99,r))));
 #include <colorspace_fragment>
 }`;

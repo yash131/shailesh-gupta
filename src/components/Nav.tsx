@@ -13,8 +13,8 @@ export default function Nav() {
       <a href="#Home" className="logo" aria-label="Shailesh Gupta home">
         SG<span>.</span>
       </a>
-      <nav>
-        {sections.slice(1).map((s, i) => (
+      <nav aria-label="Portfolio sections">
+        {sections.map((s, i) => (
           <a key={s} style={{ animationDelay: i * 0.06 + "s" }} href={"#" + s}>
             {s}
           </a>

@@ -1,3 +1,4 @@
+import { attachMagnet, scrambleKicker } from "../components/Shared";
 import { useLayoutEffect } from "react";
 import Lenis from "lenis";
 import gsap from "gsap";
@@ -28,7 +29,7 @@ export function useLenis(quiet: boolean) {
       bar = $("#progress"),
       top = $("#top"),
       header = $("header"),
-      counter = $("#counter");
+      counter = $("#counter span");
     const events = new AbortController(),
       opt = { signal: events.signal };
     const lenis = quiet
@@ -44,10 +45,12 @@ export function useLenis(quiet: boolean) {
       forceVelocity = 0,
       goal = 0;
     let marks: number[] = [];
+    let pin: ScrollTrigger | undefined;
     function measure() {
       const diagram = $(".diagram");
+      if (!diagram) return;
       m.diagram = diagram.offsetTop + diagram.offsetHeight / 2;
-      marks = pages.map((p) => p.offsetTop);
+      marks = pages.map((p, i) => (i ? p.offsetTop : 0));
       marks.splice(1, 0, Math.max(1, marks[1] - innerHeight * 0.84));
       marks.push(
         Math.max(
@@ -60,6 +63,26 @@ export function useLenis(quiet: boolean) {
     ScrollTrigger.addEventListener("refresh", measure);
     const observer = new ResizeObserver(measure);
     observer.observe($("main"));
+    let flip: Animation | undefined;
+    function selectSection(index: number) {
+      if (active === index) return;
+      flip?.cancel();
+      counter.textContent = String(index + 1).padStart(2, "0");
+      if (!quiet && active !== -1)
+        flip = counter.animate(
+          [
+            { transform: "translateY(60%) rotateX(-80deg)", opacity: 0 },
+            { transform: "none", opacity: 1 },
+          ],
+          { duration: 360, easing: "cubic-bezier(.2,.75,.25,1)" },
+        );
+      active = index;
+      links.forEach((link, i) => {
+        link.classList.toggle("active", i === index);
+        if (i === index) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      });
+    }
     function scroll() {
       let pos = scrollY;
       if (Math.abs(pos - last) > 0.1) {
@@ -72,14 +95,12 @@ export function useLenis(quiet: boolean) {
       bar.style.transform = "scaleX(" + ratio + ")";
       top.style.setProperty("--left", String(1 - ratio));
       top.classList.toggle("show", pos > 420);
-      let a =
-        pages.filter((_, i) => !i || pos + innerHeight * 0.45 >= marks[i + 1])
-          .length - 1;
-      if (active !== a) {
-        active = a;
-        counter.textContent = "0" + (a + 1) + " / 06";
-        links.forEach((l, i) => l.classList.toggle("active", i === a - 1));
-      }
+      header.classList.toggle("scrolled", pos > 24);
+      if (quiet || active === -1)
+        selectSection(
+          pages.filter((_, i) => !i || pos + innerHeight * 0.45 >= marks[i + 1])
+            .length - 1,
+        );
     }
     addEventListener("scroll", scroll, opt);
     scroll();
@@ -94,13 +115,13 @@ export function useLenis(quiet: boolean) {
       cursor = $(".cursor"),
       marquees = all(".band div"),
       heads = all("h2"),
-      letters = all("h1 b");
+      letters = all("h1 .letter");
     const coords = dots.map(() => ({ x: 0, y: 0 }));
     let cx = 0,
       cy = 0,
       offset = 0,
       dirty = false;
-    const fine = matchMedia("(min-width:768px) and (pointer:fine)");
+    const fine = matchMedia("(min-width:769px) and (pointer:fine)");
     addEventListener(
       "pointermove",
       (e) => {
@@ -108,7 +129,8 @@ export function useLenis(quiet: boolean) {
         y = e.clientY;
         dirty = true;
         goal = 1;
-        if (!fine.matches) return;
+        if (!fine.matches || document.body.classList.contains("graphics-lite"))
+          return;
         cursor.style.opacity = "1";
         const target = (e.target as Element).closest("a,button");
         ring.textContent = target
@@ -124,6 +146,7 @@ export function useLenis(quiet: boolean) {
       () => {
         goal = 0;
         cursor.style.opacity = "0";
+        letters.forEach((el) => el.classList.remove("near"));
       },
       opt,
     );
@@ -148,9 +171,29 @@ export function useLenis(quiet: boolean) {
           i >= 2 && i < 6
             ? Math.max(marks[i], end - innerHeight * 0.94)
             : marks[i];
+      // The desktop pin spans the sphere, SG and wave. Later stages
+      // hold until the next section enters the viewport.
       m.stage =
-        i +
-        gsap.utils.clamp(0, 1, (scrollY - start) / Math.max(1, end - start));
+        pin && scrollY <= pin.end
+          ? pin.progress
+          : pin && i < 2
+            ? 1
+            : i -
+              (pin ? 1 : 0) +
+              gsap.utils.clamp(
+                0,
+                1,
+                (scrollY - start) / Math.max(1, end - start),
+              );
+      const sectionStage = pin ? m.stage : Math.max(0, m.stage - 1);
+      selectSection(
+        Math.min(
+          5,
+          pin && scrollY < marks[2] - innerHeight * 0.45
+            ? 0
+            : Math.round(sectionStage),
+        ),
+      );
       m.age += dt;
       m.velocity += (speed - m.velocity) * f;
       speed *= Math.exp(-12 * dt);
@@ -168,7 +211,22 @@ export function useLenis(quiet: boolean) {
           "%,0,0)";
       for (const h of heads)
         h.style.setProperty("--skew", m.velocity * 0.16 + "deg");
-      if (!fine.matches || !cursor.style.opacity) return;
+      if (!fine.matches) return;
+      if (dirty && scrollY < innerHeight * 1.25) {
+        dirty = false;
+        const distances = letters.map((b) => {
+          let r = b.getBoundingClientRect();
+          return Math.hypot(r.x + r.width / 2 - x, r.y + r.height / 2 - y);
+        });
+        letters.forEach((b, i) =>
+          b.classList.toggle("near", distances[i] < 95),
+        );
+      }
+      if (
+        cursor.style.opacity !== "1" ||
+        document.body.classList.contains("graphics-lite")
+      )
+        return;
       cx += (x - cx) * f * 1.48;
       cy += (y - cy) * f * 1.48;
       ring.style.transform =
@@ -180,29 +238,20 @@ export function useLenis(quiet: boolean) {
         c.y += ((prev?.y ?? y) - c.y) * (i ? 0.56 : 1);
         el.style.transform = "translate3d(" + c.x + "px," + c.y + "px,0)";
       });
-      if (dirty && scrollY < innerHeight) {
-        dirty = false;
-        const distances = letters.map((b) => {
-          let r = b.getBoundingClientRect();
-          return Math.hypot(r.x + r.width / 2 - x, r.y + r.height / 2 - y);
-        });
-        letters.forEach((b, i) =>
-          b.classList.toggle("near", distances[i] < 95),
-        );
-      }
     }
     gsap.ticker.add(tick);
     const originals = all(".label").map((el) => el.textContent);
     const context = gsap.context(() => {
       m.loading = 1;
       const count = { v: 0 };
+      const loaderCount = $(".loader small");
       gsap
         .timeline()
         .to(count, {
           v: 100,
           duration: 1.15,
           onUpdate: () => {
-            $(".loader small").textContent = Math.round(count.v) + "%";
+            loaderCount.textContent = Math.round(count.v) + "%";
           },
         })
         .to(m, { loading: 0, duration: 0.85, ease: "power3.inOut" })
@@ -212,8 +261,9 @@ export function useLenis(quiet: boolean) {
           "<",
         )
         .from(
-          "h1 b",
+          "h1 .letter",
           {
+            opacity: 0,
             yPercent: 108,
             rotate: 14,
             filter: "blur(9px)",
@@ -221,7 +271,7 @@ export function useLenis(quiet: boolean) {
             duration: 0.78,
             ease: "power3.out",
           },
-          "-=.37",
+          ">",
         );
       all("[data-value]").forEach((el) => {
         const o = { v: 0 };
@@ -252,62 +302,61 @@ export function useLenis(quiet: boolean) {
         );
       });
       const media = gsap.matchMedia();
-      media.add("(min-width: 768px)", () => {
+      media.add("(min-width: 769px)", () => {
         const tl = gsap.timeline({
+          defaults: { ease: "none", duration: 1 },
           scrollTrigger: {
             trigger: "#Home",
+            pin: true,
+            anticipatePin: 1,
             start: "top top",
-            end: "bottom bottom",
+            end: "+=120%",
             scrub: true,
+            invalidateOnRefresh: true,
           },
         });
-        tl.to("h1 span", {
-          xPercent: (i) => (i ? 14 : -20),
-          scale: 0.72,
-          opacity: 0,
-          ease: "power2.in",
-        }).to(".intro > :not(h1),.stats,.diagram", { opacity: 0, y: -26 }, 0);
+        pin = tl.scrollTrigger;
+        tl.to(
+          "h1 > span",
+          {
+            yPercent: (i: number) => (i ? 65 : -65),
+            scale: 0.82,
+            transformOrigin: "left center",
+          },
+          0,
+        ).to(
+          ".intro > :not(h1),.stats,.diagram",
+          { opacity: 0, y: -18, duration: 0.55 },
+          0,
+        );
+        return () => {
+          pin = undefined;
+        };
       });
       pages.slice(1).forEach((page, index) => {
-        const trigger = { trigger: page, start: "top 83%" };
-        gsap.from(page.querySelector("h2"), {
-          y: 65,
-          clipPath: "inset(100% 0 0 0)",
-          duration: 0.94,
-          ease: "power3.out",
-          scrollTrigger: trigger,
-        });
+        const heading = page.querySelector("h2")!;
         gsap.fromTo(
-          page,
-          { "--wipe": "-102%" },
+          heading,
+          { y: 42, clipPath: "inset(100% -10% -12% -10%)" },
           {
-            "--wipe": "102%",
-            duration: 0.86,
-            ease: "power3.inOut",
-            scrollTrigger: trigger,
+            y: -14,
+            clipPath: "inset(-12% -10% -12% -10%)",
+            ease: "power2.out",
+            scrollTrigger: {
+              trigger: page,
+              start: "top 86%",
+              end: "top 14%",
+              scrub: true,
+            },
           },
         );
-        const label = page.querySelector("small")!,
-          original = label.textContent!;
-        const o = { n: 0 };
-        gsap.to(o, {
-          n: original.length,
-          duration: 0.85,
-          scrollTrigger: trigger,
-          onUpdate: () => {
-            label.textContent = [...original]
-              .map((c, i) =>
-                i < o.n ? c : "SG0123456789"[Math.floor(Math.random() * 12)],
-              )
-              .join("");
-          },
-        });
-        const colors = ["#fff3c4", "#ffd60a", "#fffdf4", "#fff3c4", "#fffdf4"];
+        scrambleKicker(page.querySelector<HTMLElement>(".label")!);
+        const colors = ["#FFF3C4", "#FFFDF4", "#FFF3C4", "#FFFDF4", "#FFD60A"];
         gsap.fromTo(
           document.body,
-          { backgroundColor: index ? colors[index - 1] : "#fffdf4" },
+          { "--scene-bg": index ? colors[index - 1] : "#fffdf4" },
           {
-            backgroundColor: colors[index],
+            "--scene-bg": colors[index],
             immediateRender: false,
             scrollTrigger: {
               trigger: page,
@@ -340,8 +389,8 @@ export function useLenis(quiet: boolean) {
         });
         gsap.from(el.querySelector("small"), {
           scale: 0.3,
-          duration: 1.2,
-          ease: "elastic.out(1,.45)",
+          duration: 0.75,
+          ease: "back.out(1.8)",
           scrollTrigger,
         });
       });
@@ -376,47 +425,62 @@ export function useLenis(quiet: boolean) {
           scrub: true,
         },
       });
-      all(".pill,.grid article").forEach((el) => {
-        const card = el.matches("article");
-        const tx = gsap.quickTo(el, card ? "rotationY" : "x", {
-            duration: 0.42,
-          }),
-          ty = gsap.quickTo(el, card ? "rotationX" : "y", { duration: 0.42 });
-        el.addEventListener(
-          "pointermove",
-          (e) => {
-            if (!fine.matches) return;
-            const r = el.getBoundingClientRect(),
-              dx = (e.clientX - r.x) / r.width,
-              dy = (e.clientY - r.y) / r.height;
-            tx((dx - 0.5) * 19);
-            ty((dy - 0.5) * (card ? -16 : 14));
-            el.style.setProperty("--x", 100 * dx + "%");
-            el.style.setProperty("--y", 100 * dy + "%");
-          },
-          opt,
-        );
-        el.addEventListener(
-          "pointerleave",
-          () => {
-            tx(0);
-            ty(0);
-          },
-          opt,
-        );
+      media.add("(min-width: 769px) and (pointer: fine)", () => {
+        const controls = new AbortController();
+        const signal = controls.signal;
+        all(".pill,.copy").forEach((el) => attachMagnet(el, signal));
+        all(".grid article").forEach((el) => {
+          const rx = gsap.quickTo(el, "rotationX", { duration: 0.34 });
+          const ry = gsap.quickTo(el, "rotationY", { duration: 0.34 });
+          el.addEventListener(
+            "pointermove",
+            (e) => {
+              const box = el.getBoundingClientRect();
+              const mx = gsap.utils.clamp(
+                0,
+                1,
+                (e.clientX - box.left) / box.width,
+              );
+              const my = gsap.utils.clamp(
+                0,
+                1,
+                (e.clientY - box.top) / box.height,
+              );
+              rx((0.5 - my) * 12);
+              ry((mx - 0.5) * 12);
+              el.style.setProperty("--mx", mx * 100 + "%");
+              el.style.setProperty("--my", my * 100 + "%");
+            },
+            { signal },
+          );
+          el.addEventListener(
+            "pointerleave",
+            () => {
+              rx(0);
+              ry(0);
+            },
+            { signal },
+          );
+        });
+        return () => controls.abort();
       });
     });
     return () => {
-      context.revert();
-      all(".label").forEach((el, i) => (el.textContent = originals[i]));
+      flip?.cancel();
+
       letters.forEach((el) => el.classList.remove("near"));
       events.abort();
       observer.disconnect();
       ScrollTrigger.removeEventListener("refresh", measure);
       gsap.ticker.remove(tick);
       lenis?.destroy();
+      context.revert();
+      all("[data-value]").forEach((el) => {
+        el.textContent = el.dataset.value ?? "";
+      });
+      all(".label").forEach((el, i) => (el.textContent = originals[i]));
       header.classList.remove("hide");
-      document.body.style.backgroundColor = "";
+      document.body.style.removeProperty("--scene-bg");
     };
   }, [quiet]);
 }

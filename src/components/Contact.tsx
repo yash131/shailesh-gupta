@@ -30,6 +30,11 @@ export default function Contact() {
             </button>
           </>
         )}
+        {p.linkedin && (
+          <a className="pill" href={p.linkedin}>
+            LinkedIn
+          </a>
+        )}
         <CV />
       </div>
       <p role="status">{state}</p>

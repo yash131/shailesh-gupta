@@ -41,7 +41,9 @@ export default function App() {
         <Marquee reverse />
         <Footer />
       </main>
-      <small id="counter">01 / 06</small>
+      <small id="counter">
+        <span>01</span> / 06
+      </small>
       <a id="top" href="#Home" aria-label="Back to top">
         <svg viewBox="0 0 50 50">
           <circle cx="25" cy="25" r="23" pathLength="1" />

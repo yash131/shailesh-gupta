@@ -18,7 +18,7 @@ export default function FloatingShapes() {
           wireframe
           transparent
           opacity={0.48}
-          color="#F5A300"
+          color="#FFD60A"
         />
       </mesh>
       <mesh position={[0, -1.36, 0]}>
@@ -27,7 +27,7 @@ export default function FloatingShapes() {
           wireframe
           transparent
           opacity={0.36}
-          color="#F5A300"
+          color="#FFF3C4"
         />
       </mesh>
     </group>

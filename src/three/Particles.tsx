@@ -105,7 +105,8 @@ export default function Particles({
   useFrame(({ camera, size, gl }, dt) => {
     const delta = Math.min(0.05, dt),
       w = (4.97 * size.width) / size.height,
-      t = m.stage;
+      // Keep all eight original GPU formations within the six section stages.
+      t = size.width >= 769 ? m.stage + Math.min(m.stage, 1) : m.stage;
     u.clockTime.value += delta;
     u.stage.value = t;
     u.velocity.value = m.velocity;

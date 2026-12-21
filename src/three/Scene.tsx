@@ -16,11 +16,17 @@ function Effects() {
   useFrame(() => {
     if (ref.current)
       ref.current.intensity =
-        0.13 + Math.min(0.32, Math.abs(motion.velocity) * 0.02);
+        0.18 + Math.min(0.14, Math.abs(motion.velocity) * 0.009);
   });
   return (
     <EffectComposer multisampling={0}>
-      <Bloom ref={ref} luminanceThreshold={0.49} mipmapBlur />
+      <Bloom
+        ref={ref}
+        luminanceThreshold={0.55}
+        intensity={0.18}
+        luminanceSmoothing={0.12}
+        mipmapBlur
+      />
       <Noise opacity={0.012} blendFunction={BlendFunction.SOFT_LIGHT} />
       <Vignette darkness={0.12} offset={0.24} />
     </EffectComposer>
@@ -53,6 +59,15 @@ export default function Scene() {
       document.removeEventListener("visibilitychange", change);
     };
   }, []);
+  useEffect(() => {
+    document.body.classList.toggle(
+      "graphics-lite",
+      lite || mobile || !supported,
+    );
+    return () => {
+      document.body.classList.remove("graphics-lite");
+    };
+  }, [mobile, lite]);
   if (!supported) return null;
   return (
     <Canvas

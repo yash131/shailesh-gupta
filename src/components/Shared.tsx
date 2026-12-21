@@ -1,3 +1,5 @@
+import { profile } from "../data/profile";
+import gsap from "gsap";
 import { useState } from "react";
 export const sections = [
   "Home",
@@ -7,10 +9,34 @@ export const sections = [
   "Education",
   "Contact",
 ];
+// Called inside the page GSAP context so a StrictMode remount reverts it.
+export function scrambleKicker(label: HTMLElement) {
+  const text = label.textContent ?? "";
+  const pool = "ABCDEFGHIJKLMNOPQRSTUVWXYZ✦";
+  const state = { progress: 0 };
+  gsap.to(state, {
+    progress: 1,
+    duration: 0.6,
+    ease: "none",
+    scrollTrigger: { trigger: label, start: "top 98%", once: true },
+    onUpdate: () => {
+      label.textContent = [...text]
+        .map((c, i) =>
+          i < Math.floor(state.progress * text.length) || /\s/.test(c)
+            ? c
+            : pool[Math.floor(Math.random() * pool.length)],
+        )
+        .join("");
+    },
+    onComplete: () => {
+      label.textContent = text;
+    },
+  });
+}
 export function Heading({ n, title }: { n: number; title: string }) {
   return (
     <>
-      <small className="label">
+      <small className="label" aria-label={`0${n} — ${sections[n]}`}>
         0{n} — {sections[n]}
       </small>
       <h2 data-text={title}>{title}</h2>
@@ -33,12 +59,44 @@ export function Arrow({ down = false }: { down?: boolean }) {
     </svg>
   );
 }
+export function attachMagnet(el: HTMLElement, signal: AbortSignal) {
+  const x = gsap.quickTo(el, "x", { duration: 0.24, ease: "power3.out" });
+  const y = gsap.quickTo(el, "y", { duration: 0.24, ease: "power3.out" });
+  const release = gsap.to(el, {
+    x: 0,
+    y: 0,
+    duration: 0.68,
+    ease: "elastic.out(1,.35)",
+    paused: true,
+  });
+  el.addEventListener(
+    "pointermove",
+    (e) => {
+      if (e.pointerType === "touch") return;
+      release.pause();
+      const box = el.getBoundingClientRect();
+      const dx = ((e.clientX - box.left) / box.width) * 2 - 1;
+      const dy = ((e.clientY - box.top) / box.height) * 2 - 1;
+      const pull = 6 / Math.max(1, Math.hypot(dx, dy));
+      x(dx * pull);
+      y(dy * pull);
+    },
+    { signal },
+  );
+  const reset = () => {
+    x.tween.pause();
+    y.tween.pause();
+    release.invalidate().restart();
+  };
+  el.addEventListener("pointerleave", reset, { signal });
+  el.addEventListener("pointercancel", reset, { signal });
+}
 export function CV() {
   const [run, set] = useState(false);
   return (
     <a
       download="Shailesh-Gupta.pdf"
-      href="/Shailesh_Gupta_CV.pdf"
+      href={profile.cvUrl}
       onClick={() => set(true)}
       onAnimationEnd={() => set(false)}
       className={"pill cv " + (run ? "loading" : "")}
