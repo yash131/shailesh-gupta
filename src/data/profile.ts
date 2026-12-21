@@ -1,6 +1,6 @@
 export const profile = {
   name: "Shailesh Gupta",
-  email: import.meta.env.VITE_CONTACT_EMAIL || "",
+  email: import.meta.env.VITE_CONTACT_EMAIL || import.meta.env.NEXT_PUBLIC_CONTACT_EMAIL || "",
   location: "Uttar Pradesh, India",
   roles: ["CRM Operations", "E-commerce", "Finance", "Administration"],
   tagline:

@@ -1,6 +1,6 @@
 # Shailesh Gupta • Portfolio
 
-A static React + TypeScript portfolio with Vite, WebGL, React Three Fiber, GSAP ScrollTrigger and Lenis. Set VITE_CONTACT_EMAIL to an approved public email at build time to enable the email and copy buttons.
+A static React + TypeScript portfolio with Vite, WebGL, React Three Fiber, GSAP ScrollTrigger and Lenis. Set VITE_CONTACT_EMAIL to an approved public email at build time to enable the email and copy buttons. The existing NEXT_PUBLIC_CONTACT_EMAIL setting also works as a fallback.
 
 ## Run locally
 
@@ -37,7 +37,7 @@ The WebGL scene is lazy-loaded. Below 768 px the canvas uses 3,500 particles, om
 
 ## Files
 
-- index.html, package.json, package-lock.json, tsconfig.json, vite.config.ts, vercel.json, .gitignore and README.md
+- index.html, package.json, .env.example, package-lock.json, tsconfig.json, vite.config.ts, vercel.json, .gitignore and README.md
 - public/Shailesh_Gupta_CV.pdf
 - src/main.tsx and src/App.tsx
 - src/components/ — About, Contact, Cursor, Education, Experience, Expertise, Footer, Hero, Marquee, Nav, Preloader and Shared (.tsx)
